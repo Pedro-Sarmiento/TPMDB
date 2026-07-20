@@ -2,7 +2,7 @@
 
 Una aplicación personal y cinematográfica para decidir qué ver, retomar series y conservar un diario de películas y series terminadas.
 
-El contenedor Docker se llama `tpmdb`; la interfaz conserva el nombre visual **Plano**.
+El contenedor y la interfaz se llaman **TPMDB**, abreviatura de **The Pedro's Movie Database**.
 
 ## Arranque con Docker
 
@@ -16,7 +16,7 @@ El contenedor Docker se llama `tpmdb`; la interfaz conserva el nombre visual **P
 
 4. Abre `http://localhost:3000`.
 
-La base SQLite se conserva en el volumen `plano_data`, incluso si recreas el contenedor.
+La base SQLite se conserva en el volumen `tpmdb_data`, incluso si recreas el contenedor.
 
 La primera ejecución incluye una pequeña colección de demostración. Para empezar vacío, define `SEED_DEMO_DATA=false` antes de crear el volumen.
 

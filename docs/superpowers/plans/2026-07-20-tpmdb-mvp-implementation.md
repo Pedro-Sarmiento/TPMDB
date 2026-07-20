@@ -1,4 +1,4 @@
-# Plano — Plan de implementación del MVP
+# TPMDB — Plan de implementación del MVP
 
 ## Estructura
 

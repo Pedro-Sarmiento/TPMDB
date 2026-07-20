@@ -14,7 +14,7 @@ FROM node:22-bookworm-slim AS runtime
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=3000 \
-    DATABASE_PATH=/data/plano.db
+    DATABASE_PATH=/data/tpmdb.db
 
 WORKDIR /app
 COPY --from=builder /app/package.json /app/package-lock.json ./

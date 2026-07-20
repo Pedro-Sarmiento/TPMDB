@@ -105,7 +105,7 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
 <template>
   <div class="app-shell">
     <header class="topbar">
-      <a class="brand serif" href="#" aria-label="Plano, inicio">PLANO<span>✦</span></a>
+      <a class="brand serif" href="#" aria-label="TPMDB, inicio">TPMDB<span>✦</span></a>
       <nav class="media-switch" aria-label="Tipo de contenido">
         <button type="button" :class="{ active: activeType === 'tv' }" @click="activeType = 'tv'">Series <span>{{ library.series.value.length }}</span></button>
         <button type="button" :class="{ active: activeType === 'movie' }" @click="activeType = 'movie'">Películas <span>{{ library.movies.value.length }}</span></button>
@@ -126,7 +126,17 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
       <div v-else-if="library.error.value && library.items.value.length === 0" class="fatal-state"><span>!</span><h2 class="serif">No pudimos abrir tu colección.</h2><p>{{ library.error.value }}</p><button type="button" @click="library.load">Reintentar</button></div>
       <MediaWorkspace v-else :key="activeType" :media-type="activeType" :items="visibleItems" @select="selectItem" @move="handleMove" @advance="handleAdvance" @request-add="addOpen = true" />
 
-      <footer class="footer"><span>Tu colección vive en este dispositivo.</span><span>Plano · {{ new Date().getFullYear() }}</span></footer>
+      <section class="credits" aria-labelledby="credits-title">
+        <div class="credits__heading">
+          <span class="credits__eyebrow">Créditos de datos</span>
+          <h2 id="credits-title" class="serif">Historias con contexto.</h2>
+        </div>
+        <a class="credits__tmdb" href="https://www.themoviedb.org" target="_blank" rel="noreferrer">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/8/89/Tmdb.new.logo.svg" alt="The Movie Database (TMDB)" />
+        </a>
+        <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+      </section>
+      <footer class="footer"><span>Tu colección vive en este dispositivo.</span><span>TPMDB · The Pedro's Movie Database · {{ new Date().getFullYear() }}</span></footer>
     </main>
 
     <p v-if="library.error.value && library.items.value.length" class="toast toast--error" role="alert">{{ library.error.value }}</p>
@@ -166,6 +176,14 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
 @keyframes spin { to { transform: rotate(360deg); } }
 .fatal-state { display: grid; place-items: center; min-height: 30rem; border: 1px dashed #3a373d; border-radius: 1.5rem; text-align: center; }.fatal-state > span { display: grid; place-items: center; width: 2.7rem; height: 2.7rem; border: 1px solid #6a3f3d; border-radius: 50%; color: var(--coral); }.fatal-state h2 { margin: 1rem 0 0; font-size: 2.5rem; font-weight: 400; }.fatal-state p { color: var(--muted); font-size: .75rem; }.fatal-state button { border: 0; border-radius: 999px; padding: .7rem 1rem; background: var(--cream); color: var(--ink); cursor: pointer; }
 .footer { display: flex; justify-content: space-between; padding: 2.2rem 0; color: #55535a; font-size: .6rem; }
+.credits { display: grid; grid-template-columns: 1fr auto minmax(16rem, .8fr); align-items: center; gap: 2rem; margin-top: 2rem; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 1.5rem 0; }
+.credits__eyebrow { color: #77747c; font-size: .58rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.credits__heading h2 { margin: .18rem 0 0; font-size: 1.5rem; font-weight: 400; }
+.credits__tmdb { display: block; width: 5.5rem; padding: .65rem .75rem; border-radius: .7rem; background: #f2f5f4; transition: transform 160ms var(--ease-out); }
+.credits__tmdb img { display: block; width: 100%; height: auto; }
+.credits p { margin: 0; color: #77747c; font-size: .62rem; line-height: 1.55; }
+@media (hover: hover) and (pointer: fine) { .credits__tmdb:hover { transform: translateY(-.15rem); } }
+@media (max-width: 680px) { .credits { grid-template-columns: 1fr auto; gap: 1rem; }.credits p { grid-column: 1 / -1; }.credits__tmdb { width: 5rem; } }
 .toast { position: fixed; z-index: 70; right: 1.2rem; bottom: 1.2rem; max-width: 24rem; margin: 0; border: 1px solid #3a383f; border-radius: 999px; padding: .8rem 1rem; background: #242329; box-shadow: 0 14px 50px rgba(0,0,0,.35); color: var(--cream); font-size: .7rem; }.toast--error { border-color: #6c3f3d; color: #f0b3aa; }
 @media (max-width: 680px) { .topbar { grid-template-columns: 1fr auto; padding-inline: 1rem; background: rgba(16,16,19,.96); backdrop-filter: none; }.media-switch { position: fixed; right: 1rem; bottom: 1rem; left: 1rem; z-index: 30; justify-content: center; box-shadow: 0 10px 40px rgba(0,0,0,.5); }.media-switch button { flex: 1; }.search-button span { display: none; }.intro { align-items: flex-end; }.intro h1 { font-size: clamp(3.5rem, 16.5vw, 4rem); line-height: .78; }.year-count strong { font-size: 2.5rem; }.footer { padding-bottom: 6rem; }.toast { right: 1rem; bottom: 5.2rem; left: 1rem; text-align: center; } }
 </style>

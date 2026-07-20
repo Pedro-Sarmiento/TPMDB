@@ -1,10 +1,10 @@
-# Plano — Diseño del MVP
+# TPMDB — Diseño del MVP
 
 Fecha: 20 de julio de 2026
 
 ## Objetivo
 
-Plano será una aplicación web personal para registrar películas y series con menos fricción que una hoja de cálculo y más personalidad que un tablero Kanban genérico. Debe ayudar a elegir la siguiente historia, retomar rápidamente una serie y conservar un diario de lo visto.
+TPMDB será una aplicación web personal para registrar películas y series con menos fricción que una hoja de cálculo y más personalidad que un tablero Kanban genérico. Debe ayudar a elegir la siguiente historia, retomar rápidamente una serie y conservar un diario de lo visto.
 
 El MVP funcionará localmente en Docker, sin cuentas ni servicios de almacenamiento externos. Los datos sobrevivirán a la sustitución o reinicio del contenedor.
 
@@ -61,7 +61,7 @@ El diseño será adaptable. En móvil, el escenario, la marquesina y el diario s
 
 ## Datos
 
-SQLite será la fuente de verdad y se guardará en `/data/plano.db`, montado como volumen de Docker.
+SQLite será la fuente de verdad y se guardará en `/data/tpmdb.db`, montado como volumen de Docker.
 
 Entidades principales:
 

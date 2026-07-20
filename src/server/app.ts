@@ -54,7 +54,7 @@ export interface BuildAppOptions {
 
 export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyInstance> {
   const app = Fastify({ logger: options.logger ?? false })
-  const database = createDatabase(options.databasePath ?? process.env.DATABASE_PATH ?? './data/plano.db')
+  const database = createDatabase(options.databasePath ?? process.env.DATABASE_PATH ?? './data/tpmdb.db')
   const repository = new MediaRepository(database)
   const tmdb = new TmdbClient(options.tmdbToken ?? process.env.TMDB_API_TOKEN)
   if (options.seedDemo ?? process.env.SEED_DEMO_DATA === 'true') seedDemoData(repository)
