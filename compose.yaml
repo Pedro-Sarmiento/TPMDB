@@ -1,7 +1,10 @@
 services:
   plano:
     build: .
-    container_name: plano
+    container_name: tpmdb
+    hostname: tpmdb
+    labels:
+      org.opencontainers.image.title: "TPMDB — The Pedro's Movie Database"
     ports:
       - "3000:3000"
     environment:

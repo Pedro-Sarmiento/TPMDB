@@ -1,11 +1,13 @@
-# Plano
+# TPMDB — The Pedro's Movie Database
 
 Una aplicación personal y cinematográfica para decidir qué ver, retomar series y conservar un diario de películas y series terminadas.
 
+El contenedor Docker se llama `tpmdb`; la interfaz conserva el nombre visual **Plano**.
+
 ## Arranque con Docker
 
-1. Copia `.env.example` como `.env`.
-2. Añade `TMDB_API_TOKEN` si quieres buscar títulos y descargar sus datos automáticamente. Sin token, la entrada manual seguirá funcionando.
+1. Copia `.env.example` como `.env` en la raíz del proyecto.
+2. Añade tu token de lectura de TMDB en ese archivo: `TMDB_API_TOKEN=tu_token`. Sin token, la entrada manual seguirá funcionando.
 3. Arranca la aplicación:
 
    ```sh
