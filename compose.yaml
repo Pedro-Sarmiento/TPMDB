@@ -1,0 +1,15 @@
+services:
+  plano:
+    build: .
+    container_name: plano
+    ports:
+      - "3000:3000"
+    environment:
+      TMDB_API_TOKEN: ${TMDB_API_TOKEN:-}
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
+    volumes:
+      - plano_data:/data
+    restart: unless-stopped
+
+volumes:
+  plano_data:

@@ -1,7 +1,10 @@
 .superpowers/
 node_modules/
 dist/
+dist-server/
 .env
 *.db
 *.db-shm
 *.db-wal
+data/
+coverage/

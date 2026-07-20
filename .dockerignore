@@ -1,0 +1,9 @@
+.git
+.superpowers
+node_modules
+dist
+dist-server
+data
+.env
+coverage
+npm-debug.log

@@ -1,0 +1,133 @@
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
+import fastifyStatic from '@fastify/static'
+import Fastify, { type FastifyInstance } from 'fastify'
+import { z } from 'zod'
+import { mediaStatuses, mediaTypes } from '../shared/media.js'
+import { createDatabase } from './database.js'
+import { MediaRepository } from './repository.js'
+import { seedDemoData } from './seed.js'
+import { TmdbClient } from './tmdb.js'
+
+const mediaTypeSchema = z.enum(mediaTypes)
+const statusSchema = z.enum(mediaStatuses)
+const ratingSchema = z.number().min(0.5).max(5).multipleOf(0.5).nullable()
+
+const manualMediaSchema = z.object({
+  mediaType: mediaTypeSchema,
+  title: z.string().trim().min(1).max(180),
+  releaseYear: z.number().int().min(1888).max(2200).nullable().optional(),
+  overview: z.string().max(4000).optional(),
+  posterUrl: z.string().url().nullable().optional(),
+  status: statusSchema.optional(),
+})
+
+const mediaPatchSchema = z.object({
+  title: z.string().trim().min(1).max(180).optional(),
+  releaseYear: z.number().int().min(1888).max(2200).nullable().optional(),
+  overview: z.string().max(4000).optional(),
+  posterUrl: z.string().url().nullable().optional(),
+  backdropUrl: z.string().url().nullable().optional(),
+  rating: ratingSchema.optional(),
+  ratingIsManual: z.boolean().optional(),
+  note: z.string().max(2000).optional(),
+  completedAt: z.string().date().nullable().optional(),
+})
+
+function formatError(error: unknown): { statusCode: number; message: string } {
+  if (error instanceof z.ZodError) return { statusCode: 400, message: error.issues[0]?.message ?? 'Datos no válidos' }
+  if (error instanceof Error) {
+    if (error.message.includes('UNIQUE constraint')) return { statusCode: 409, message: 'Ese título ya está en tu colección' }
+    if (error.message.includes('Estado incompatible')) return { statusCode: 400, message: error.message }
+    return { statusCode: 500, message: error.message }
+  }
+  return { statusCode: 500, message: 'Error inesperado' }
+}
+
+export interface BuildAppOptions {
+  databasePath?: string
+  tmdbToken?: string
+  seedDemo?: boolean
+  logger?: boolean
+  staticRoot?: string
+}
+
+export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyInstance> {
+  const app = Fastify({ logger: options.logger ?? false })
+  const database = createDatabase(options.databasePath ?? process.env.DATABASE_PATH ?? './data/plano.db')
+  const repository = new MediaRepository(database)
+  const tmdb = new TmdbClient(options.tmdbToken ?? process.env.TMDB_API_TOKEN)
+  if (options.seedDemo ?? process.env.SEED_DEMO_DATA === 'true') seedDemoData(repository)
+
+  app.setErrorHandler((error, _request, reply) => {
+    const formatted = formatError(error)
+    void reply.status(formatted.statusCode).send({ error: formatted.message })
+  })
+
+  app.get('/api/health', async () => ({ ok: true }))
+  app.get('/api/library', async () => ({ items: repository.list(), tmdbConfigured: tmdb.configured }))
+  app.get('/api/media/:id', async (request, reply) => {
+    const { id } = z.object({ id: z.string().uuid() }).parse(request.params)
+    const item = repository.get(id)
+    return item ?? reply.status(404).send({ error: 'Título no encontrado' })
+  })
+  app.post('/api/media', async (request, reply) => {
+    const item = repository.create(manualMediaSchema.parse(request.body))
+    return reply.status(201).send(item)
+  })
+  app.post('/api/media/import', async (request, reply) => {
+    const input = z.object({ tmdbId: z.number().int().positive(), mediaType: mediaTypeSchema, status: statusSchema.optional() }).parse(request.body)
+    const imported = await tmdb.import(input.tmdbId, input.mediaType)
+    const item = repository.create({ ...imported, status: input.status })
+    return reply.status(201).send(item)
+  })
+  app.patch('/api/media/:id', async (request, reply) => {
+    const { id } = z.object({ id: z.string().uuid() }).parse(request.params)
+    const item = repository.update(id, mediaPatchSchema.parse(request.body))
+    return item ?? reply.status(404).send({ error: 'Título no encontrado' })
+  })
+  app.post('/api/media/:id/move', async (request, reply) => {
+    const { id } = z.object({ id: z.string().uuid() }).parse(request.params)
+    const input = z.object({ status: statusSchema, position: z.number().int().min(0).optional() }).parse(request.body)
+    const item = repository.move(id, input.status, input.position)
+    return item ?? reply.status(404).send({ error: 'Título no encontrado' })
+  })
+  app.delete('/api/media/:id', async (request, reply) => {
+    const { id } = z.object({ id: z.string().uuid() }).parse(request.params)
+    if (!repository.delete(id)) return reply.status(404).send({ error: 'Título no encontrado' })
+    return reply.status(204).send()
+  })
+  app.get('/api/media/:id/episodes', async (request, reply) => {
+    const { id } = z.object({ id: z.string().uuid() }).parse(request.params)
+    if (!repository.get(id)) return reply.status(404).send({ error: 'Título no encontrado' })
+    return { episodes: repository.listEpisodes(id) }
+  })
+  app.put('/api/media/:id/progress', async (request, reply) => {
+    const { id } = z.object({ id: z.string().uuid() }).parse(request.params)
+    const input = z.object({ currentSeason: z.number().int().min(0), currentEpisode: z.number().int().min(0) }).parse(request.body)
+    const item = repository.updateProgress(id, input.currentSeason, input.currentEpisode)
+    return item ?? reply.status(404).send({ error: 'Serie no encontrada' })
+  })
+  app.patch('/api/episodes/:id', async (request, reply) => {
+    const { id } = z.object({ id: z.coerce.number().int().positive() }).parse(request.params)
+    const patch = z.object({ watched: z.boolean().optional(), rating: ratingSchema.optional(), watchedAt: z.string().datetime().nullable().optional() }).parse(request.body)
+    const episode = repository.updateEpisode(id, patch)
+    return episode ?? reply.status(404).send({ error: 'Episodio no encontrado' })
+  })
+  app.get('/api/tmdb/search', async (request) => {
+    const query = z.object({ q: z.string().trim().min(2).max(100), mediaType: mediaTypeSchema.optional() }).parse(request.query)
+    return { results: await tmdb.search(query.q, query.mediaType) }
+  })
+
+  const staticRoot = options.staticRoot ?? join(process.cwd(), 'dist')
+  if (existsSync(staticRoot)) {
+    await app.register(fastifyStatic, { root: staticRoot, wildcard: false })
+    app.setNotFoundHandler((request, reply) => {
+      if (request.url.startsWith('/api/')) return reply.status(404).send({ error: 'Ruta no encontrada' })
+      return reply.sendFile('index.html')
+    })
+  }
+
+  app.addHook('onClose', async () => repository.close())
+  return app
+}
