@@ -58,6 +58,15 @@ describe('media API', () => {
     expect(response.json()).toEqual({ ok: true })
   })
 
+  it('exposes request metrics in Prometheus format', async () => {
+    const app = await makeApp()
+    await app.inject({ method: 'GET', url: '/api/health' })
+    const response = await app.inject({ method: 'GET', url: '/metrics' })
+    expect(response.statusCode).toBe(200)
+    expect(response.body).toContain('http_requests_total')
+    expect(response.body).toContain('http_request_duration_seconds')
+  })
+
   it('rejects a title that is missing', async () => {
     const app = await makeApp()
     const response = await app.inject({ method: 'POST', url: '/api/media', payload: { mediaType: 'movie', title: '' } })

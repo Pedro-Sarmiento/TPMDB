@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import fastifyStatic from '@fastify/static'
 import Fastify, { type FastifyInstance } from 'fastify'
+import { Counter, Histogram, Registry, collectDefaultMetrics } from 'prom-client'
 import { z } from 'zod'
 import { mediaStatuses, mediaTypes } from '../shared/media.js'
 import { createDatabase } from './database.js'
@@ -62,6 +63,30 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   app.setErrorHandler((error, _request, reply) => {
     const formatted = formatError(error)
     void reply.status(formatted.statusCode).send({ error: formatted.message })
+  })
+
+  const metrics = new Registry()
+  collectDefaultMetrics({ register: metrics })
+  const httpRequestDuration = new Histogram({
+    name: 'http_request_duration_seconds',
+    help: 'Duración de las peticiones HTTP en segundos',
+    labelNames: ['method', 'route', 'status_code'],
+    registers: [metrics],
+  })
+  const httpRequestsTotal = new Counter({
+    name: 'http_requests_total',
+    help: 'Número total de peticiones HTTP',
+    labelNames: ['method', 'route', 'status_code'],
+    registers: [metrics],
+  })
+  app.addHook('onResponse', async (request, reply) => {
+    const labels = { method: request.method, route: request.routeOptions.url ?? request.url, status_code: String(reply.statusCode) }
+    httpRequestDuration.observe(labels, reply.elapsedTime / 1000)
+    httpRequestsTotal.inc(labels)
+  })
+  app.get('/metrics', async (_request, reply) => {
+    reply.header('Content-Type', metrics.contentType)
+    return metrics.metrics()
   })
 
   app.get('/api/health', async () => ({ ok: true }))

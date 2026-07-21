@@ -20,6 +20,10 @@ La base SQLite se conserva en el volumen `tpmdb_data`, incluso si recreas el con
 
 La primera ejecución incluye una pequeña colección de demostración. Para empezar vacío, define `SEED_DEMO_DATA=false` antes de crear el volumen.
 
+## Monitorización
+
+`docker compose up` también levanta Prometheus, Loki, Promtail y Grafana. Abre `http://localhost:3001` (usuario `admin`, contraseña `admin` o la que definas en `GRAFANA_ADMIN_PASSWORD`) y entra en el dashboard **TPMDB — Overview**: requests/seg, latencia p50/p95, tasa de errores 5xx, memoria del proceso y los logs en vivo del contenedor `tpmdb`.
+
 ## Funciones del MVP
 
 - Pestañas separadas para series y películas.
