@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, shallowRef } from 'vue'
+import { computed, onMounted, onUnmounted, shallowRef, watch } from 'vue'
 import type { ManualMediaInput, MediaItem, MediaStatus, MediaType, TmdbSearchResult } from '@shared/media'
 import type { RecommendationItem } from '@shared/recommendations'
 import AddMediaDialog from '@/components/AddMediaDialog.vue'
@@ -97,8 +97,23 @@ async function handleAddRecommendation(item: RecommendationItem): Promise<void> 
     if (item.tmdbId) await library.importTmdb(item.tmdbId, item.mediaType)
     else await library.createManual({ mediaType: item.mediaType, title: item.title, releaseYear: item.releaseYear, overview: item.overview })
     notify('Historia añadida a tu watchlist')
+    await recommendations.load()
   })
 }
+
+async function handleDismissRecommendation(item: RecommendationItem): Promise<void> {
+  await recommendations.dismiss(item)
+  notify('No volveremos a sugerirla')
+}
+
+let libraryReady = false
+let regenerateTimer: number | undefined
+function scheduleRegenerate(): void {
+  if (!recommendations.aiConfigured.value || library.items.value.length === 0) return
+  window.clearTimeout(regenerateTimer)
+  regenerateTimer = window.setTimeout(() => { void recommendations.generate() }, 5000)
+}
+watch(library.items, () => { if (libraryReady) scheduleRegenerate() })
 
 function handleKeydown(event: KeyboardEvent): void {
   if (event.key === 'Escape') {
@@ -107,18 +122,26 @@ function handleKeydown(event: KeyboardEvent): void {
   }
 }
 
-onMounted(() => {
-  void library.load()
-  void recommendations.load()
+onMounted(async () => {
   window.addEventListener('keydown', handleKeydown)
+  await library.load()
+  libraryReady = true
+  await recommendations.load()
+  if (!recommendations.groups.value.length) scheduleRegenerate()
 })
-onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleKeydown)
+  window.clearTimeout(regenerateTimer)
+})
 </script>
 
 <template>
   <div class="app-shell">
     <header class="topbar">
-      <a class="brand serif" href="#" aria-label="TPMDB, inicio">TPMDB<span>✦</span></a>
+      <a class="brand serif" href="#" aria-label="TPMDB, inicio">
+        <img class="brand__logo" src="/logo.png" alt="" width="56" height="56" />
+        <span class="brand__name">TPMDB</span>
+      </a>
       <nav class="media-switch" aria-label="Tipo de contenido">
         <button type="button" :class="{ active: activeType === 'tv' }" @click="activeType = 'tv'">Series <span>{{ library.series.value.length }}</span></button>
         <button type="button" :class="{ active: activeType === 'movie' }" @click="activeType = 'movie'">Películas <span>{{ library.movies.value.length }}</span></button>
@@ -140,13 +163,15 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
       <MediaWorkspace v-else :key="activeType" :media-type="activeType" :items="visibleItems" @select="selectItem" @move="handleMove" @advance="handleAdvance" @request-add="addOpen = true" />
 
       <RecommendationsPanel
-        :groups="recommendations.groups.value.map((group) => ({ ...group, items: [...group.items] }))"
+        :groups="recommendations.groups.value
+          .map((group) => ({ ...group, items: group.items.filter((item) => item.mediaType === activeType) }))
+          .filter((group) => group.items.length > 0)"
         :generated-at="recommendations.generatedAt.value"
         :ai-configured="recommendations.aiConfigured.value"
         :loading="recommendations.loading.value"
         :error="recommendations.error.value"
-        @generate="recommendations.generate"
         @add="handleAddRecommendation"
+        @dismiss="handleDismissRecommendation"
       />
 
       <section class="credits" aria-labelledby="credits-title">
@@ -183,7 +208,9 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
 <style scoped>
 .app-shell { min-height: 100vh; }
 .topbar { position: sticky; z-index: 20; top: 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 4.5rem; padding: .75rem clamp(1rem, 4vw, 3rem); border-bottom: 1px solid rgba(45,44,50,.85); background: rgba(16,16,19,.82); backdrop-filter: blur(18px); }
-.brand { justify-self: start; color: var(--cream); font-size: 1.25rem; letter-spacing: .11em; text-decoration: none; }.brand span { margin-left: .35rem; color: var(--coral); font-size: .6rem; vertical-align: top; }
+.brand { justify-self: start; display: inline-flex; align-items: center; gap: .65rem; color: var(--cream); font-size: 1.25rem; letter-spacing: .11em; text-decoration: none; }
+.brand__logo { width: 3.5rem; height: 3.5rem; flex: 0 0 auto; border-radius: .45rem; object-fit: cover; filter: drop-shadow(0 0 4px rgba(241, 232, 219, .45)) drop-shadow(0 0 12px rgba(232, 108, 88, .3)); }
+.brand__name { line-height: 1; }
 .media-switch { display: flex; padding: .25rem; border-radius: 999px; background: #1d1d21; }
 .media-switch button { border: 0; border-radius: 999px; padding: .65rem 1rem; background: transparent; color: #77747c; font-size: .7rem; font-weight: 600; cursor: pointer; }
 .media-switch button span { margin-left: .35rem; opacity: .55; font-size: .58rem; }.media-switch .active { background: var(--cream); color: #1c191a; }
@@ -208,5 +235,5 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
 @media (hover: hover) and (pointer: fine) { .credits__tmdb:hover { transform: translateY(-.15rem); } }
 @media (max-width: 680px) { .credits { grid-template-columns: 1fr auto; gap: 1rem; }.credits p { grid-column: 1 / -1; }.credits__tmdb { width: 5rem; } }
 .toast { position: fixed; z-index: 70; right: 1.2rem; bottom: 1.2rem; max-width: 24rem; margin: 0; border: 1px solid #3a383f; border-radius: 999px; padding: .8rem 1rem; background: #242329; box-shadow: 0 14px 50px rgba(0,0,0,.35); color: var(--cream); font-size: .7rem; }.toast--error { border-color: #6c3f3d; color: #f0b3aa; }
-@media (max-width: 680px) { .topbar { grid-template-columns: 1fr auto; padding-inline: 1rem; background: rgba(16,16,19,.96); backdrop-filter: none; }.media-switch { position: fixed; right: 1rem; bottom: 1rem; left: 1rem; z-index: 30; justify-content: center; box-shadow: 0 10px 40px rgba(0,0,0,.5); }.media-switch button { flex: 1; }.search-button span { display: none; }.intro { align-items: flex-end; }.intro h1 { font-size: clamp(3.5rem, 16.5vw, 4rem); line-height: .78; }.year-count strong { font-size: 2.5rem; }.footer { padding-bottom: 6rem; }.toast { right: 1rem; bottom: 5.2rem; left: 1rem; text-align: center; } }
+@media (max-width: 680px) { .topbar { grid-template-columns: 1fr auto; padding-inline: 1rem; background: rgba(16,16,19,.96); backdrop-filter: none; }.brand { gap: .55rem; }.brand__logo { width: 3rem; height: 3rem; }.media-switch { position: fixed; right: 1rem; bottom: 1rem; left: 1rem; z-index: 30; justify-content: center; box-shadow: 0 10px 40px rgba(0,0,0,.5); }.media-switch button { flex: 1; }.search-button span { display: none; }.intro { align-items: flex-end; }.intro h1 { font-size: clamp(3.5rem, 16.5vw, 4rem); line-height: .78; }.year-count strong { font-size: 2.5rem; }.footer { padding-bottom: 6rem; }.toast { right: 1rem; bottom: 5.2rem; left: 1rem; text-align: center; } }
 </style>

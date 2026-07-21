@@ -27,6 +27,15 @@ describe('configured', () => {
     expect(new AiClient({ provider: 'not-a-provider', apiKey: 'key', model: 'x' }).configured).toBe(false)
   })
 
+  it('falls back to the provider default base url when baseUrl is an empty string', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ candidates: [{ content: { parts: [{ text: 'ok' }] } }] }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await new AiClient({ provider: 'gemini', apiKey: 'key', model: 'gemini-x', baseUrl: '' }).complete('hi')
+
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('https://generativelanguage.googleapis.com/v1beta/models/gemini-x'), expect.any(Object))
+  })
+
   it('rejects complete() when not configured', async () => {
     await expect(new AiClient({}).complete('hi')).rejects.toThrow('La IA no está configurada')
   })
@@ -74,6 +83,21 @@ describe('OpenAI-compatible providers (openai, openrouter, ollama)', () => {
   it('throws when the response has no content', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ choices: [] })))
     await expect(new AiClient({ provider: 'openai', apiKey: 'key', model: 'x' }).complete('hi')).rejects.toThrow('no devolvió contenido')
+  })
+
+  it('passes an abort signal so a slow provider does not hang forever', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ choices: [{ message: { content: 'ok' } }] }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await new AiClient({ provider: 'openai', apiKey: 'key', model: 'x' }).complete('hi')
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(init.signal).toBeInstanceOf(AbortSignal)
+  })
+
+  it('turns a timeout into a clear error message', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(Object.assign(new Error('The operation was aborted'), { name: 'TimeoutError' })))
+    await expect(new AiClient({ provider: 'openai', apiKey: 'key', model: 'x' }).complete('hi')).rejects.toThrow('tardó demasiado')
   })
 })
 

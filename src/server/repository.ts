@@ -267,6 +267,27 @@ export class MediaRepository {
     return mapEpisode(this.database.prepare('SELECT * FROM episodes WHERE id = ?').get(id) as EpisodeRow)
   }
 
+  listDismissed(): Array<{ mediaType: MediaType; tmdbId: number | null; title: string }> {
+    const rows = this.database.prepare('SELECT media_type, tmdb_id, title FROM dismissed_recommendations').all() as Array<{ media_type: MediaType; tmdb_id: number | null; title: string }>
+    return rows.map((row) => ({ mediaType: row.media_type, tmdbId: row.tmdb_id, title: row.title }))
+  }
+
+  dismissRecommendation(input: { mediaType: MediaType; tmdbId: number | null; title: string }): void {
+    this.database.prepare('INSERT OR IGNORE INTO dismissed_recommendations (media_type, tmdb_id, title, dismissed_at) VALUES (?, ?, ?, ?)')
+      .run(input.mediaType, input.tmdbId, input.title.trim(), new Date().toISOString())
+    const cached = this.getRecommendations()
+    if (!cached) return
+    const target = input.title.trim().toLowerCase()
+    const groups = cached.groups
+      .map((group) => ({
+        ...group,
+        items: group.items.filter((item) => !(item.mediaType === input.mediaType
+          && ((input.tmdbId !== null && item.tmdbId === input.tmdbId) || item.title.trim().toLowerCase() === target))),
+      }))
+      .filter((group) => group.items.length > 0)
+    this.database.prepare('UPDATE ai_recommendations SET groups = ? WHERE id = 1').run(JSON.stringify(groups))
+  }
+
   getRecommendations(): { groups: RecommendationGroup[]; generatedAt: string } | null {
     const row = this.database.prepare('SELECT groups, generated_at FROM ai_recommendations WHERE id = 1').get() as
       | { groups: string; generated_at: string }

@@ -2,50 +2,41 @@
 
 ## Objetivo
 
-Crear una identidad propia para TPMDB —The Pedro's Movie Database— que combine una referencia cinematográfica personal con una silueta legible en el navegador. El sistema tendrá un logo completo y un favicon simplificado, ambos dibujados como SVG nativo.
+Integrar la identidad visual aprobada de TPMDB —The Pedro's Movie Database— en la aplicación mediante dos recursos PNG: un logo completo para la cabecera y una composición compacta para el favicon del navegador.
 
 ## Concepto aprobado
 
-El símbolo muestra una espada original completamente envainada. La empuñadura y la guarda horizontal forman visualmente la letra `T`. La funda constituye el asta de la letra `P`, mientras que su correa de suspensión dibuja el ojo curvo de la `P`. El frente de la funda incorpora `MDB` en ese orden. El pomo utiliza una cabeza de lobo geométrica propia, inspirada en la fantasía cinematográfica sin reproducir los detalles de una pieza licenciada.
+El símbolo combina una espada, una cabeza de lobo y una funda cuya correa completa la lectura visual de las iniciales de TPMDB. En el logo completo, `MDB` aparece apilado verticalmente sobre la funda. El favicon utiliza una interpretación más compacta del mismo concepto y omite `MDB` para conservar claridad a tamaños pequeños.
 
-## Lenguaje visual
+## Recursos aprobados
 
-- Personalidad: cinematográfica, elegante y ligeramente art déco.
-- Fondo: carbón uniforme `#111114`.
-- Marfil: `#F3E9D2` para el lobo, la empuñadura y la guarda.
-- Dorado antiguo: `#D4A62A` para la funda, la correa y los detalles.
-- Construcción: formas planas, contornos robustos y alto contraste.
-- Exclusiones: degradados, resplandores, sombras, texturas, efectos 3D y marcas de franquicias.
+En esta iteración se utilizan las composiciones PNG entregadas y aprobadas; no se crearán ni integrarán variantes SVG.
 
-## Variantes
-
-### Logo completo
-
-El logo completo conserva el lobo, la empuñadura, la guarda, la funda, la correa y el grabado `MDB`. Se utilizará en superficies con espacio suficiente, como la cabecera o una futura pantalla de presentación. Su SVG tendrá un `viewBox` vertical y no dependerá de tipografías externas: las letras se representarán mediante trazados o geometría vectorial.
-
-### Favicon
-
-El favicon utilizará un `viewBox` cuadrado y una composición más compacta. Mantendrá el lobo simplificado, la empuñadura, la guarda-T y la correa-P. Omitirá `MDB`, la punta decorativa de la funda y la hebilla detallada para conservar legibilidad a 16, 32 y 48 píxeles. La hebilla, si se conserva como cierre visual, será un único rectángulo sin detalles internos.
+- `public/logo.png`: composición completa con `MDB` apilado verticalmente, optimizada a un máximo de 512 × 512 px.
+- `public/favicon.png`: composición compacta sin `MDB`, optimizada a un máximo de 256 × 256 px.
+- Ambos recursos conservan la proporción y el encuadre originales, sin deformación, recorte ni rediseño.
 
 ## Integración
 
-- Guardar los recursos en `public/logo.svg` y `public/favicon.svg`.
-- Declarar `favicon.svg` mediante `<link rel="icon" type="image/svg+xml" href="/favicon.svg">` en `index.html`.
-- Mantener `meta[name="theme-color"]` alineado con el fondo carbón.
-- No incorporar el PNG generado a la aplicación; sirve únicamente como referencia de composición.
+- Declarar el favicon en `index.html` mediante `<link rel="icon" type="image/png" href="/favicon.png" />`.
+- Conservar `meta[name="theme-color"]` con el valor `#111114`.
+- Mostrar `public/logo.png` en la cabecera de `src/client/App.vue`, junto al texto `TPMDB` y dentro del enlace principal.
+- Usar aproximadamente 42 px para el logo en escritorio y 37 px en móvil, con radio de borde suave y `object-fit: cover`.
+- Mantener intactos la distribución de la navegación y los controles en escritorio y móvil.
 
-## Accesibilidad y degradación
+## Accesibilidad
 
-Los SVG incluirán un nombre accesible cuando se presenten como contenido. El favicon se declarará como recurso del documento y no necesitará texto alternativo. Las formas conservarán contraste suficiente sobre el fondo carbón y seguirán siendo identificables en monocromo.
+El enlace completo de marca mantiene `aria-label="TPMDB, inicio"`. La imagen del logo utiliza `alt=""` porque el texto visible `TPMDB` ya aporta el nombre accesible y evita una lectura duplicada. El favicon se declara como recurso del documento y no necesita alternativa textual.
 
 ## Validación
 
-- Comprobar que ambos archivos sean SVG válidos y no incluyan imágenes rasterizadas incrustadas.
-- Ejecutar las pruebas y la compilación existentes.
-- Verificar en el navegador que `/favicon.svg` responde correctamente y que la pestaña lo muestra.
-- Inspeccionar el favicon a 16, 32 y 48 píxeles para confirmar que la silueta no se cierra ni pierde la lectura TP.
-- Confirmar que no aparecen errores nuevos en la consola del navegador.
+- Ejecutar las pruebas existentes con `npm test`.
+- Ejecutar la comprobación de tipos y compilación con `npm run build`.
+- Verificar que `/logo.png` y `/favicon.png` se sirven correctamente.
+- Revisar visualmente la cabecera en anchos de escritorio y móvil.
+- Confirmar que el favicon aparece en la pestaña y que no se introducen errores en la consola.
+- Confirmar que la integración no modifica ninguna funcionalidad de películas, series, episodios o TMDB.
 
 ## Fuera de alcance
 
-No se crearán archivos ICO, animaciones, un sistema completo de marca, material para redes sociales ni variantes de color adicionales en esta iteración.
+No se crearán archivos SVG o ICO, animaciones, un sistema completo de marca, material para redes sociales ni variantes de color adicionales en esta iteración.

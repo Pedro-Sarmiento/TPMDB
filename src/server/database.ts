@@ -57,6 +57,15 @@ const schema = `
     groups TEXT NOT NULL,
     generated_at TEXT NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS dismissed_recommendations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    media_type TEXT NOT NULL CHECK (media_type IN ('movie', 'tv')),
+    tmdb_id INTEGER,
+    title TEXT NOT NULL,
+    dismissed_at TEXT NOT NULL,
+    UNIQUE (media_type, title)
+  );
 `
 
 export function createDatabase(filename: string): Database.Database {

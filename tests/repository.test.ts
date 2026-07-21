@@ -226,6 +226,40 @@ describe('updateProgress', () => {
   })
 })
 
+describe('dismissRecommendation', () => {
+  it('stores the dismissal and deduplicates repeats', () => {
+    const repository = makeRepository()
+    repository.dismissRecommendation({ mediaType: 'tv', tmdbId: 7, title: 'Vikingos' })
+    repository.dismissRecommendation({ mediaType: 'tv', tmdbId: 7, title: 'Vikingos' })
+    expect(repository.listDismissed()).toEqual([{ mediaType: 'tv', tmdbId: 7, title: 'Vikingos' }])
+  })
+
+  it('removes the dismissed item from the cached board', () => {
+    const repository = makeRepository()
+    repository.saveRecommendations([{
+      kind: 'general',
+      anchorTitle: null,
+      items: [
+        { tmdbId: 7, mediaType: 'tv', title: 'Vikingos', releaseYear: null, overview: '', posterUrl: null, reason: 'x' },
+        { tmdbId: null, mediaType: 'movie', title: 'Other', releaseYear: null, overview: '', posterUrl: null, reason: 'x' },
+      ],
+    }])
+    repository.dismissRecommendation({ mediaType: 'tv', tmdbId: 7, title: 'Vikingos' })
+    expect(repository.getRecommendations()?.groups[0]?.items.map((item) => item.title)).toEqual(['Other'])
+  })
+
+  it('drops a board group left empty by a dismissal', () => {
+    const repository = makeRepository()
+    repository.saveRecommendations([{
+      kind: 'general',
+      anchorTitle: null,
+      items: [{ tmdbId: null, mediaType: 'movie', title: 'Only one', releaseYear: null, overview: '', posterUrl: null, reason: 'x' }],
+    }])
+    repository.dismissRecommendation({ mediaType: 'movie', tmdbId: null, title: 'only ONE' })
+    expect(repository.getRecommendations()?.groups).toEqual([])
+  })
+})
+
 describe('updateEpisode', () => {
   function seriesWithEpisode(repository: MediaRepository) {
     return repository.create({

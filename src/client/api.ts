@@ -37,4 +37,6 @@ export const api = {
   },
   recommendations: () => request<RecommendationsResponse>('/api/recommendations'),
   generateRecommendations: () => request<RecommendationsResponse>('/api/recommendations/generate', { method: 'POST' }),
+  dismissRecommendation: (mediaType: MediaType, title: string, tmdbId: number | null) =>
+    request<RecommendationsResponse>('/api/recommendations/dismiss', { method: 'POST', body: JSON.stringify({ mediaType, title, tmdbId }) }),
 }

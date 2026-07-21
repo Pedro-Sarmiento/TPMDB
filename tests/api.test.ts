@@ -250,6 +250,36 @@ describe('recommendations API', () => {
     expect(cached.json().groups).toEqual(generated.json().groups)
   })
 
+  it('dismisses a recommendation and stops showing it', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        choices: [{ message: { content: JSON.stringify({
+          groups: [{ kind: 'general', anchorTitle: null, items: [
+            { title: 'Arrival', mediaType: 'movie', reason: 'x' },
+            { title: 'Cats', mediaType: 'movie', reason: 'x' },
+          ] }],
+        }) } }],
+      }),
+    }))
+    const app = await makeApp({ aiProvider: 'openai', aiApiKey: 'key', aiModel: 'gpt-4o-mini' })
+    await app.inject({ method: 'POST', url: '/api/media', payload: { mediaType: 'movie', title: 'Dune' } })
+    await app.inject({ method: 'POST', url: '/api/recommendations/generate' })
+
+    const dismissed = await app.inject({ method: 'POST', url: '/api/recommendations/dismiss', payload: { mediaType: 'movie', title: 'Cats', tmdbId: null } })
+    expect(dismissed.statusCode).toBe(200)
+    expect(dismissed.json().groups[0].items.map((item: { title: string }) => item.title)).toEqual(['Arrival'])
+
+    const after = await app.inject({ method: 'GET', url: '/api/recommendations' })
+    expect(after.json().groups[0].items.map((item: { title: string }) => item.title)).toEqual(['Arrival'])
+  })
+
+  it('rejects a dismissal without a title', async () => {
+    const app = await makeApp()
+    const response = await app.inject({ method: 'POST', url: '/api/recommendations/dismiss', payload: { mediaType: 'movie', title: '' } })
+    expect(response.statusCode).toBe(400)
+  })
+
   it('returns a 502 with a clear message when the AI call fails', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500, json: async () => ({}) }))
     const app = await makeApp({ aiProvider: 'openai', aiApiKey: 'key', aiModel: 'gpt-4o-mini' })

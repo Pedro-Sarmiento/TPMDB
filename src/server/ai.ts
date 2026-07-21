@@ -1,3 +1,5 @@
+const requestTimeoutMs = 120_000
+
 const providers = ['anthropic', 'openai', 'gemini', 'openrouter', 'ollama'] as const
 type AiProvider = (typeof providers)[number]
 
@@ -30,7 +32,7 @@ export class AiClient {
     this.provider = isAiProvider(options.provider) ? options.provider : null
     this.apiKey = options.apiKey
     this.model = options.model
-    this.baseUrl = options.baseUrl ?? (this.provider ? defaultBaseUrls[this.provider] : '')
+    this.baseUrl = options.baseUrl || (this.provider ? defaultBaseUrls[this.provider] : '')
   }
 
   get configured(): boolean {
@@ -40,9 +42,14 @@ export class AiClient {
 
   async complete(prompt: string): Promise<string> {
     if (!this.configured || !this.provider) throw new Error('La IA no está configurada')
-    if (this.provider === 'anthropic') return this.completeAnthropic(prompt)
-    if (this.provider === 'gemini') return this.completeGemini(prompt)
-    return this.completeOpenAiCompatible(prompt)
+    try {
+      if (this.provider === 'anthropic') return await this.completeAnthropic(prompt)
+      if (this.provider === 'gemini') return await this.completeGemini(prompt)
+      return await this.completeOpenAiCompatible(prompt)
+    } catch (error) {
+      if (error instanceof Error && error.name === 'TimeoutError') throw new Error('La IA tardó demasiado en responder')
+      throw error
+    }
   }
 
   private async completeOpenAiCompatible(prompt: string): Promise<string> {
@@ -53,6 +60,7 @@ export class AiClient {
         ...(this.apiKey ? { Authorization: `Bearer ${this.apiKey}` } : {}),
       },
       body: JSON.stringify({ model: this.model, messages: [{ role: 'user', content: prompt }], temperature: 0.7 }),
+      signal: AbortSignal.timeout(requestTimeoutMs),
     })
     if (!response.ok) throw new Error(`La IA respondió con estado ${response.status}`)
     const data = (await response.json()) as { choices?: Array<{ message?: { content?: string } }> }
@@ -70,6 +78,7 @@ export class AiClient {
         'anthropic-version': '2023-06-01',
       },
       body: JSON.stringify({ model: this.model, max_tokens: 2048, messages: [{ role: 'user', content: prompt }] }),
+      signal: AbortSignal.timeout(requestTimeoutMs),
     })
     if (!response.ok) throw new Error(`La IA respondió con estado ${response.status}`)
     const data = (await response.json()) as { content?: Array<{ type: string; text?: string }> }
@@ -83,6 +92,7 @@ export class AiClient {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+      signal: AbortSignal.timeout(requestTimeoutMs),
     })
     if (!response.ok) throw new Error(`La IA respondió con estado ${response.status}`)
     const data = (await response.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> }

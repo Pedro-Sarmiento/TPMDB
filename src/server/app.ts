@@ -8,7 +8,7 @@ import { mediaStatuses, mediaTypes } from '../shared/media.js'
 import { AiClient } from './ai.js'
 import { createDatabase } from './database.js'
 import { MediaRepository } from './repository.js'
-import { generateRecommendations } from './recommendations.js'
+import { generateRecommendations, pruneRecommendations } from './recommendations.js'
 import { seedDemoData } from './seed.js'
 import { TmdbClient } from './tmdb.js'
 
@@ -156,7 +156,17 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     return { results: await tmdb.search(query.q, query.mediaType) }
   })
   app.get('/api/recommendations', async () => {
-    const cached = repository.getRecommendations()
+    const cached = pruneRecommendations(repository)
+    return { groups: cached?.groups ?? [], generatedAt: cached?.generatedAt ?? null, aiConfigured: ai.configured }
+  })
+  app.post('/api/recommendations/dismiss', async (request) => {
+    const input = z.object({
+      mediaType: mediaTypeSchema,
+      tmdbId: z.number().int().positive().nullable().optional(),
+      title: z.string().trim().min(1).max(300),
+    }).parse(request.body)
+    repository.dismissRecommendation({ mediaType: input.mediaType, tmdbId: input.tmdbId ?? null, title: input.title })
+    const cached = pruneRecommendations(repository)
     return { groups: cached?.groups ?? [], generatedAt: cached?.generatedAt ?? null, aiConfigured: ai.configured }
   })
   app.post('/api/recommendations/generate', async (_request, reply) => {
