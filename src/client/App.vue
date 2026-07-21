@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, shallowRef } from 'vue'
 import type { ManualMediaInput, MediaItem, MediaStatus, MediaType, TmdbSearchResult } from '@shared/media'
+import type { RecommendationItem } from '@shared/recommendations'
 import AddMediaDialog from '@/components/AddMediaDialog.vue'
 import MediaDetailDrawer from '@/components/MediaDetailDrawer.vue'
+import RecommendationsPanel from '@/components/RecommendationsPanel.vue'
 import MediaWorkspace from '@/components/library/MediaWorkspace.vue'
 import { useMediaLibrary } from '@/composables/useMediaLibrary'
+import { useRecommendations } from '@/composables/useRecommendations'
 
 const activeType = shallowRef<MediaType>('tv')
 const addOpen = shallowRef(false)
@@ -13,6 +16,7 @@ const busy = shallowRef(false)
 const notice = shallowRef<string | null>(null)
 
 const library = useMediaLibrary()
+const recommendations = useRecommendations()
 const visibleItems = computed(() => activeType.value === 'tv' ? library.series.value : library.movies.value)
 const selectedItem = computed(() => library.items.value.find((item) => item.id === selectedId.value) ?? null)
 const completedThisYear = computed(() => library.items.value.filter((item) => item.completedAt?.startsWith(String(new Date().getFullYear()))).length)
@@ -88,6 +92,14 @@ async function handleProgress(id: string, season: number, episode: number): Prom
   })
 }
 
+async function handleAddRecommendation(item: RecommendationItem): Promise<void> {
+  await safely(async () => {
+    if (item.tmdbId) await library.importTmdb(item.tmdbId, item.mediaType)
+    else await library.createManual({ mediaType: item.mediaType, title: item.title, releaseYear: item.releaseYear, overview: item.overview })
+    notify('Historia añadida a tu watchlist')
+  })
+}
+
 function handleKeydown(event: KeyboardEvent): void {
   if (event.key === 'Escape') {
     addOpen.value = false
@@ -97,6 +109,7 @@ function handleKeydown(event: KeyboardEvent): void {
 
 onMounted(() => {
   void library.load()
+  void recommendations.load()
   window.addEventListener('keydown', handleKeydown)
 })
 onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
@@ -125,6 +138,16 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
       <div v-if="library.loading.value" class="loading-state"><span /> Preparando tu colección…</div>
       <div v-else-if="library.error.value && library.items.value.length === 0" class="fatal-state"><span>!</span><h2 class="serif">No pudimos abrir tu colección.</h2><p>{{ library.error.value }}</p><button type="button" @click="library.load">Reintentar</button></div>
       <MediaWorkspace v-else :key="activeType" :media-type="activeType" :items="visibleItems" @select="selectItem" @move="handleMove" @advance="handleAdvance" @request-add="addOpen = true" />
+
+      <RecommendationsPanel
+        :groups="recommendations.groups.value.map((group) => ({ ...group, items: [...group.items] }))"
+        :generated-at="recommendations.generatedAt.value"
+        :ai-configured="recommendations.aiConfigured.value"
+        :loading="recommendations.loading.value"
+        :error="recommendations.error.value"
+        @generate="recommendations.generate"
+        @add="handleAddRecommendation"
+      />
 
       <section class="credits" aria-labelledby="credits-title">
         <div class="credits__heading">

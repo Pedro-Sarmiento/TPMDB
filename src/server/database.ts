@@ -51,6 +51,12 @@ const schema = `
     ON media_items(media_type, status, position);
   CREATE INDEX IF NOT EXISTS idx_episodes_media_season
     ON episodes(media_id, season_number, episode_number);
+
+  CREATE TABLE IF NOT EXISTS ai_recommendations (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    groups TEXT NOT NULL,
+    generated_at TEXT NOT NULL
+  );
 `
 
 export function createDatabase(filename: string): Database.Database {

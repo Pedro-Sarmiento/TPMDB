@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { FastifyInstance } from 'fastify'
 import { buildApp } from '../src/server/app.js'
 
@@ -201,5 +201,63 @@ describe('media API', () => {
     const app = await makeApp({ tmdbToken: 'token' })
     const response = await app.inject({ method: 'GET', url: '/api/tmdb/search?q=a' })
     expect(response.statusCode).toBe(400)
+  })
+})
+
+describe('recommendations API', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('reports aiConfigured false and no groups when AI is not set up', async () => {
+    const app = await makeApp()
+    const response = await app.inject({ method: 'GET', url: '/api/recommendations' })
+    expect(response.json()).toEqual({ groups: [], generatedAt: null, aiConfigured: false })
+  })
+
+  it('rejects generation when AI is not configured', async () => {
+    const app = await makeApp()
+    const response = await app.inject({ method: 'POST', url: '/api/recommendations/generate' })
+    expect(response.statusCode).toBe(400)
+  })
+
+  it('generates and caches recommendations, enriched via TMDB', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async (url: string) => {
+      if (url.includes('api.openai.com')) {
+        return {
+          ok: true,
+          json: async () => ({
+            choices: [{ message: { content: JSON.stringify({
+              groups: [{ kind: 'general', anchorTitle: null, items: [{ title: 'Arrival', mediaType: 'movie', reason: 'Ciencia ficción reflexiva' }] }],
+            }) } }],
+          }),
+        }
+      }
+      return {
+        ok: true,
+        json: async () => ({ results: [{ id: 1, media_type: 'movie', title: 'Arrival', release_date: '2016-01-01', overview: 'x', poster_path: '/p.jpg' }] }),
+      }
+    }))
+    const app = await makeApp({ aiProvider: 'openai', aiApiKey: 'key', aiModel: 'gpt-4o-mini', tmdbToken: 'tmdb-token' })
+    await app.inject({ method: 'POST', url: '/api/media', payload: { mediaType: 'movie', title: 'Dune' } })
+
+    const generated = await app.inject({ method: 'POST', url: '/api/recommendations/generate' })
+    expect(generated.statusCode).toBe(200)
+    expect(generated.json().groups[0].items[0]).toMatchObject({ title: 'Arrival', tmdbId: 1 })
+
+    const cached = await app.inject({ method: 'GET', url: '/api/recommendations' })
+    expect(cached.json().aiConfigured).toBe(true)
+    expect(cached.json().groups).toEqual(generated.json().groups)
+  })
+
+  it('returns a 502 with a clear message when the AI call fails', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500, json: async () => ({}) }))
+    const app = await makeApp({ aiProvider: 'openai', aiApiKey: 'key', aiModel: 'gpt-4o-mini' })
+    await app.inject({ method: 'POST', url: '/api/media', payload: { mediaType: 'movie', title: 'Dune' } })
+
+    const response = await app.inject({ method: 'POST', url: '/api/recommendations/generate' })
+
+    expect(response.statusCode).toBe(502)
+    expect(response.json().error).toContain('500')
   })
 })

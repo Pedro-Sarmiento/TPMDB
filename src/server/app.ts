@@ -5,8 +5,10 @@ import Fastify, { type FastifyInstance } from 'fastify'
 import { Counter, Histogram, Registry, collectDefaultMetrics } from 'prom-client'
 import { z } from 'zod'
 import { mediaStatuses, mediaTypes } from '../shared/media.js'
+import { AiClient } from './ai.js'
 import { createDatabase } from './database.js'
 import { MediaRepository } from './repository.js'
+import { generateRecommendations } from './recommendations.js'
 import { seedDemoData } from './seed.js'
 import { TmdbClient } from './tmdb.js'
 
@@ -48,6 +50,10 @@ function formatError(error: unknown): { statusCode: number; message: string } {
 export interface BuildAppOptions {
   databasePath?: string
   tmdbToken?: string
+  aiProvider?: string
+  aiApiKey?: string
+  aiModel?: string
+  aiBaseUrl?: string
   seedDemo?: boolean
   logger?: boolean
   staticRoot?: string
@@ -58,6 +64,12 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   const database = createDatabase(options.databasePath ?? process.env.DATABASE_PATH ?? './data/tpmdb.db')
   const repository = new MediaRepository(database)
   const tmdb = new TmdbClient(options.tmdbToken ?? process.env.TMDB_API_TOKEN)
+  const ai = new AiClient({
+    provider: options.aiProvider ?? process.env.AI_PROVIDER,
+    apiKey: options.aiApiKey ?? process.env.AI_API_KEY,
+    model: options.aiModel ?? process.env.AI_MODEL,
+    baseUrl: options.aiBaseUrl ?? process.env.AI_BASE_URL,
+  })
   if (options.seedDemo ?? process.env.SEED_DEMO_DATA === 'true') seedDemoData(repository)
 
   app.setErrorHandler((error, _request, reply) => {
@@ -142,6 +154,19 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   app.get('/api/tmdb/search', async (request) => {
     const query = z.object({ q: z.string().trim().min(2).max(100), mediaType: mediaTypeSchema.optional() }).parse(request.query)
     return { results: await tmdb.search(query.q, query.mediaType) }
+  })
+  app.get('/api/recommendations', async () => {
+    const cached = repository.getRecommendations()
+    return { groups: cached?.groups ?? [], generatedAt: cached?.generatedAt ?? null, aiConfigured: ai.configured }
+  })
+  app.post('/api/recommendations/generate', async (_request, reply) => {
+    if (!ai.configured) return reply.status(400).send({ error: 'La IA no está configurada' })
+    try {
+      const { groups, generatedAt } = await generateRecommendations(repository, ai, tmdb)
+      return { groups, generatedAt, aiConfigured: true }
+    } catch (error) {
+      return reply.status(502).send({ error: error instanceof Error ? error.message : 'No se pudieron generar recomendaciones' })
+    }
   })
 
   const staticRoot = options.staticRoot ?? join(process.cwd(), 'dist')

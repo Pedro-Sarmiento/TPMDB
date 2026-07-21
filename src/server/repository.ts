@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type Database from 'better-sqlite3'
 import type { Episode, ManualMediaInput, MediaItem, MediaStatus, MediaType } from '../shared/media.js'
 import { isStatusAllowed, suggestedSeriesRating } from '../shared/media.js'
+import type { RecommendationGroup } from '../shared/recommendations.js'
 
 interface MediaRow {
   id: string
@@ -264,6 +265,22 @@ export class MediaRepository {
       }
     })()
     return mapEpisode(this.database.prepare('SELECT * FROM episodes WHERE id = ?').get(id) as EpisodeRow)
+  }
+
+  getRecommendations(): { groups: RecommendationGroup[]; generatedAt: string } | null {
+    const row = this.database.prepare('SELECT groups, generated_at FROM ai_recommendations WHERE id = 1').get() as
+      | { groups: string; generated_at: string }
+      | undefined
+    return row ? { groups: JSON.parse(row.groups) as RecommendationGroup[], generatedAt: row.generated_at } : null
+  }
+
+  saveRecommendations(groups: RecommendationGroup[]): string {
+    const now = new Date().toISOString()
+    this.database.prepare(`
+      INSERT INTO ai_recommendations (id, groups, generated_at) VALUES (1, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET groups = excluded.groups, generated_at = excluded.generated_at
+    `).run(JSON.stringify(groups), now)
+    return now
   }
 
   close(): void {

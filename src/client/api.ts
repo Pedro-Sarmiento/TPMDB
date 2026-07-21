@@ -1,4 +1,5 @@
 import type { Episode, LibraryResponse, ManualMediaInput, MediaItem, MediaStatus, MediaType, TmdbSearchResult } from '@shared/media'
+import type { RecommendationsResponse } from '@shared/recommendations'
 
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) {
@@ -34,4 +35,6 @@ export const api = {
     if (mediaType) params.set('mediaType', mediaType)
     return request<{ results: TmdbSearchResult[] }>(`/api/tmdb/search?${params}`, { signal })
   },
+  recommendations: () => request<RecommendationsResponse>('/api/recommendations'),
+  generateRecommendations: () => request<RecommendationsResponse>('/api/recommendations/generate', { method: 'POST' }),
 }
