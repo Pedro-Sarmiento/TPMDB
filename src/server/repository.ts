@@ -139,12 +139,12 @@ export class MediaRepository {
       this.database.prepare(`
         INSERT INTO media_items (
           id, media_type, tmdb_id, title, release_year, overview, poster_url, backdrop_url,
-          status, position, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          status, position, completed_at, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         id, input.mediaType, input.tmdbId ?? null, input.title.trim(), input.releaseYear ?? null,
         input.overview ?? '', input.posterUrl ?? null, input.backdropUrl ?? null,
-        status, positionRow.next, now, now,
+        status, positionRow.next, status === 'watched' ? now.slice(0, 10) : null, now, now,
       )
       if (input.mediaType === 'tv') {
         this.database.prepare('INSERT INTO series_progress (media_id, current_season, current_episode, last_activity_at) VALUES (?, 1, 1, ?)').run(id, now)

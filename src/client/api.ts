@@ -23,7 +23,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   library: () => request<LibraryResponse>('/api/library'),
   createManual: (input: ManualMediaInput) => request<MediaItem>('/api/media', { method: 'POST', body: JSON.stringify(input) }),
-  importTmdb: (tmdbId: number, mediaType: MediaType) => request<MediaItem>('/api/media/import', { method: 'POST', body: JSON.stringify({ tmdbId, mediaType }) }),
+  importTmdb: (tmdbId: number, mediaType: MediaType, status?: MediaStatus) => request<MediaItem>('/api/media/import', { method: 'POST', body: JSON.stringify({ tmdbId, mediaType, status }) }),
   updateMedia: (id: string, patch: Partial<MediaItem>) => request<MediaItem>(`/api/media/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
   moveMedia: (id: string, status: MediaStatus) => request<MediaItem>(`/api/media/${id}/move`, { method: 'POST', body: JSON.stringify({ status }) }),
   deleteMedia: (id: string) => request<void>(`/api/media/${id}`, { method: 'DELETE' }),

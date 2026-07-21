@@ -33,7 +33,7 @@ function choose(value: number): void {
 
 <style scoped>
 .rating { display: inline-flex; gap: .2rem; }
-.rating__star { appearance: none; border: 0; padding: .1rem; background: transparent; color: #4f4d53; font-size: 1.15rem; line-height: 1; cursor: pointer; }
+.rating__star { appearance: none; border: 0; padding: .1rem; background: transparent; color: var(--line); font-size: 1.15rem; line-height: 1; cursor: pointer; }
 .rating__star--filled { color: var(--gold); }
 .rating__star:disabled { cursor: default; opacity: 1; }
 .rating--compact { gap: 0; }

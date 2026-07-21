@@ -46,6 +46,14 @@ describe('create', () => {
     expect(movie.progress).toBeNull()
   })
 
+  it('stamps completedAt when created directly as watched', () => {
+    const repository = makeRepository()
+    const movie = repository.create({ mediaType: 'movie', title: 'Movie', status: 'watched' })
+    expect(movie.completedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    const pending = repository.create({ mediaType: 'movie', title: 'Pending' })
+    expect(pending.completedAt).toBeNull()
+  })
+
   it('rejects in_progress status for movies', () => {
     const repository = makeRepository()
     expect(() => repository.create({ mediaType: 'movie', title: 'Movie', status: 'in_progress' })).toThrow('Estado incompatible')
