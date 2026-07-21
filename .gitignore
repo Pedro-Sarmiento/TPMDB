@@ -9,3 +9,13 @@ dist-server/
 *.db-wal
 data/
 coverage/
+
+docs/
+*.log
+/work
+
+/outputs
+.env.local
+*.tsbuildinfo
+.vscode/
+.idea/
