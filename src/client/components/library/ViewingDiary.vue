@@ -35,7 +35,7 @@ function handleDrop(event: DragEvent): void {
 </template>
 
 <style scoped>
-.diary { position: relative; min-height: 18rem; overflow: hidden; border-radius: 1.5rem; padding: 1.25rem; background: var(--cream); color: #211e1e; }
+.diary { position: relative; min-height: 18rem; overflow: hidden; border-radius: 1.5rem; padding: 1.25rem; background: var(--cream); color: var(--panel-soft); }
 .diary::after { content: ''; position: absolute; top: 0; bottom: 0; left: 6.5rem; width: 1px; background: rgba(111,70,60,.14); }
 .diary__header { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: .85rem; }
 .diary__header > div > span { color: #916d62; font-size: .62rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }

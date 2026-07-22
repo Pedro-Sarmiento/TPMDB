@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type Database from 'better-sqlite3'
 import type { Episode, ManualMediaInput, MediaItem, MediaStatus, MediaType } from '../shared/media.js'
 import { isStatusAllowed, suggestedSeriesRating } from '../shared/media.js'
+import type { RecommendationGroup } from '../shared/recommendations.js'
 
 interface MediaRow {
   id: string
@@ -138,12 +139,12 @@ export class MediaRepository {
       this.database.prepare(`
         INSERT INTO media_items (
           id, media_type, tmdb_id, title, release_year, overview, poster_url, backdrop_url,
-          status, position, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          status, position, completed_at, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         id, input.mediaType, input.tmdbId ?? null, input.title.trim(), input.releaseYear ?? null,
         input.overview ?? '', input.posterUrl ?? null, input.backdropUrl ?? null,
-        status, positionRow.next, now, now,
+        status, positionRow.next, status === 'watched' ? now.slice(0, 10) : null, now, now,
       )
       if (input.mediaType === 'tv') {
         this.database.prepare('INSERT INTO series_progress (media_id, current_season, current_episode, last_activity_at) VALUES (?, 1, 1, ?)').run(id, now)
@@ -264,6 +265,43 @@ export class MediaRepository {
       }
     })()
     return mapEpisode(this.database.prepare('SELECT * FROM episodes WHERE id = ?').get(id) as EpisodeRow)
+  }
+
+  listDismissed(): Array<{ mediaType: MediaType; tmdbId: number | null; title: string }> {
+    const rows = this.database.prepare('SELECT media_type, tmdb_id, title FROM dismissed_recommendations').all() as Array<{ media_type: MediaType; tmdb_id: number | null; title: string }>
+    return rows.map((row) => ({ mediaType: row.media_type, tmdbId: row.tmdb_id, title: row.title }))
+  }
+
+  dismissRecommendation(input: { mediaType: MediaType; tmdbId: number | null; title: string }): void {
+    this.database.prepare('INSERT OR IGNORE INTO dismissed_recommendations (media_type, tmdb_id, title, dismissed_at) VALUES (?, ?, ?, ?)')
+      .run(input.mediaType, input.tmdbId, input.title.trim(), new Date().toISOString())
+    const cached = this.getRecommendations()
+    if (!cached) return
+    const target = input.title.trim().toLowerCase()
+    const groups = cached.groups
+      .map((group) => ({
+        ...group,
+        items: group.items.filter((item) => !(item.mediaType === input.mediaType
+          && ((input.tmdbId !== null && item.tmdbId === input.tmdbId) || item.title.trim().toLowerCase() === target))),
+      }))
+      .filter((group) => group.items.length > 0)
+    this.database.prepare('UPDATE ai_recommendations SET groups = ? WHERE id = 1').run(JSON.stringify(groups))
+  }
+
+  getRecommendations(): { groups: RecommendationGroup[]; generatedAt: string } | null {
+    const row = this.database.prepare('SELECT groups, generated_at FROM ai_recommendations WHERE id = 1').get() as
+      | { groups: string; generated_at: string }
+      | undefined
+    return row ? { groups: JSON.parse(row.groups) as RecommendationGroup[], generatedAt: row.generated_at } : null
+  }
+
+  saveRecommendations(groups: RecommendationGroup[]): string {
+    const now = new Date().toISOString()
+    this.database.prepare(`
+      INSERT INTO ai_recommendations (id, groups, generated_at) VALUES (1, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET groups = excluded.groups, generated_at = excluded.generated_at
+    `).run(JSON.stringify(groups), now)
+    return now
   }
 
   close(): void {

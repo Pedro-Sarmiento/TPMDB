@@ -3,25 +3,48 @@
 :root {
   color-scheme: dark;
   font-family: 'DM Sans', system-ui, sans-serif;
-  color: #f4eee5;
-  background: #101013;
+  color: var(--cream);
+  background: var(--ink);
   font-synthesis: none;
   --ink: #101013;
   --panel: #19191d;
   --panel-soft: #202025;
   --line: #2d2c32;
   --cream: #f1e8db;
+  --cream-soft: #d9d3cc;
   --muted: #929097;
+  --faint: #77747c;
   --coral: #e86c58;
   --coral-soft: #d79586;
   --gold: #e8ae54;
+  --glow: #2a1e22;
+  --topbar: rgba(16, 16, 19, .82);
+  --topbar-strong: rgba(16, 16, 19, .96);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
+:root[data-theme='light'] {
+  color-scheme: light;
+  --ink: #f6f1e8;
+  --panel: #fdfaf3;
+  --panel-soft: #efe8db;
+  --line: #ddd4c2;
+  --cream: #2a231e;
+  --cream-soft: #4a4239;
+  --muted: #6b6459;
+  --faint: #8a8276;
+  --coral: #d55842;
+  --coral-soft: #b8523f;
+  --gold: #a97417;
+  --glow: #f2ddcd;
+  --topbar: rgba(246, 241, 232, .85);
+  --topbar-strong: rgba(246, 241, 232, .97);
+}
+
 * { box-sizing: border-box; }
 html { min-width: 320px; background: var(--ink); }
-body { margin: 0; min-width: 320px; min-height: 100vh; background: radial-gradient(circle at 75% -15%, #2a1e22 0, transparent 32rem), var(--ink); }
+body { margin: 0; min-width: 320px; min-height: 100vh; background: radial-gradient(circle at 75% -15%, var(--glow) 0, transparent 32rem), var(--ink); transition: background 500ms; }
 button, input, textarea, select { font: inherit; }
 button { color: inherit; }
 button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--coral); outline-offset: 3px; }
@@ -32,6 +55,37 @@ img { display: block; max-width: 100%; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 .serif { font-family: 'Instrument Serif', Georgia, serif; }
+
+/* Toggle luna/sol — adaptado de https://codepen.io/mrozilla/pen/OJJNjRb */
+.theme-toggle {
+  --size: 1.4rem;
+  appearance: none;
+  outline-offset: 5px;
+  cursor: pointer;
+  width: var(--size);
+  height: var(--size);
+  box-shadow: inset calc(var(--size) * 0.33) calc(var(--size) * -0.25) 0;
+  border-radius: 999px;
+  color: #e6e6ff;
+  transition: all 500ms;
+}
+.theme-toggle:checked {
+  --ray-size: calc(var(--size) * -0.4);
+  --offset-orthogonal: calc(var(--size) * 0.65);
+  --offset-diagonal: calc(var(--size) * 0.45);
+  transform: scale(0.75);
+  color: #ffaa00;
+  box-shadow:
+    inset 0 0 0 var(--size),
+    calc(var(--offset-orthogonal) * -1) 0 0 var(--ray-size),
+    var(--offset-orthogonal) 0 0 var(--ray-size),
+    0 calc(var(--offset-orthogonal) * -1) 0 var(--ray-size),
+    0 var(--offset-orthogonal) 0 var(--ray-size),
+    calc(var(--offset-diagonal) * -1) calc(var(--offset-diagonal) * -1) 0 var(--ray-size),
+    var(--offset-diagonal) var(--offset-diagonal) 0 var(--ray-size),
+    calc(var(--offset-diagonal) * -1) var(--offset-diagonal) 0 var(--ray-size),
+    var(--offset-diagonal) calc(var(--offset-diagonal) * -1) 0 var(--ray-size);
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-property: color, background-color, opacity !important; }

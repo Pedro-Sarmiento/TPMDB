@@ -43,8 +43,8 @@ export function useMediaLibrary() {
     return item
   }
 
-  async function importTmdb(tmdbId: number, mediaType: MediaType): Promise<MediaItem> {
-    const item = await run(() => api.importTmdb(tmdbId, mediaType))
+  async function importTmdb(tmdbId: number, mediaType: MediaType, status?: MediaStatus): Promise<MediaItem> {
+    const item = await run(() => api.importTmdb(tmdbId, mediaType, status))
     replace(item)
     return item
   }

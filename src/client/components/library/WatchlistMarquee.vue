@@ -44,18 +44,18 @@ function startDrag(event: DragEvent, id: string): void {
 .marquee__header { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; margin-bottom: 1rem; }
 .marquee__eyebrow { color: var(--muted); font-size: .62rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
 .marquee__header h2 { margin: .18rem 0 0; font-size: 2rem; font-weight: 400; }
-.marquee__header p { max-width: 13rem; margin: 0; color: #77747c; font-size: .68rem; line-height: 1.4; text-align: right; }
-.marquee__rail { display: flex; gap: .85rem; padding: .1rem 0 .7rem; overflow-x: auto; scrollbar-color: #3b3940 transparent; scrollbar-width: thin; scroll-snap-type: x proximity; }
+.marquee__header p { max-width: 13rem; margin: 0; color: var(--faint); font-size: .68rem; line-height: 1.4; text-align: right; }
+.marquee__rail { display: flex; gap: .85rem; padding: .1rem 0 .7rem; overflow-x: auto; scrollbar-color: var(--line) transparent; scrollbar-width: thin; scroll-snap-type: x proximity; }
 .marquee__item { width: 8.2rem; flex: 0 0 auto; border: 0; padding: 0; background: transparent; text-align: left; cursor: grab; scroll-snap-align: start; }
 .marquee__item:active { cursor: grabbing; }
 .marquee__item :deep(.artwork) { height: 11.3rem; transition: transform 220ms var(--ease-out), filter 220ms ease; }
 .marquee__meta { display: flex; justify-content: space-between; gap: .5rem; margin-top: .65rem; }
-.marquee__meta strong { max-width: 6rem; overflow: hidden; color: #dfd9d1; font-size: .7rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.marquee__meta small { color: #77747c; font-size: .62rem; }
-.marquee__tail { width: 3.8rem; flex: 0 0 auto; display: grid; place-items: center; align-content: center; color: #66636b; }
+.marquee__meta strong { max-width: 6rem; overflow: hidden; color: var(--cream-soft); font-size: .7rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.marquee__meta small { color: var(--faint); font-size: .62rem; }
+.marquee__tail { width: 3.8rem; flex: 0 0 auto; display: grid; place-items: center; align-content: center; color: var(--faint); }
 .marquee__tail span { font-size: 1.4rem; }
 .marquee__tail small { margin-top: .25rem; font-size: .55rem; text-transform: uppercase; }
-.marquee__empty { width: 100%; min-height: 12rem; border: 1px dashed #37353c; border-radius: 1rem; background: transparent; color: var(--muted); cursor: pointer; }
+.marquee__empty { width: 100%; min-height: 12rem; border: 1px dashed var(--line); border-radius: 1rem; background: transparent; color: var(--muted); cursor: pointer; }
 .marquee__empty span { display: block; margin-bottom: .45rem; color: var(--coral); font-size: 1.5rem; }
 @media (hover: hover) and (pointer: fine) { .marquee__item:hover :deep(.artwork) { transform: translateY(-.35rem); filter: saturate(1.08); } }
 @media (max-width: 600px) { .marquee__header p { display: none; } .marquee__item { width: 7.2rem; } .marquee__item :deep(.artwork) { height: 10.2rem; } }
