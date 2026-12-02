@@ -1,52 +1,56 @@
 # TPMDB — The Pedro's Movie Database
 
-Una aplicación personal y cinematográfica para decidir qué ver, retomar series y conservar un diario de películas y series terminadas.
+A personal, cinematic app to decide what to watch, pick series back up and keep a diary of finished movies and shows.
 
-El contenedor y la interfaz se llaman **TPMDB**, abreviatura de **The Pedro's Movie Database**.
+Both the container and the interface are called **TPMDB**, short for **The Pedro's Movie Database**.
 
-## Arranque con Docker
+## Run with Docker
 
-1. Copia `.env.example` como `.env` en la raíz del proyecto.
-2. Añade tu token de lectura de TMDB en ese archivo: `TMDB_API_TOKEN=tu_token`. Sin token, la entrada manual seguirá funcionando.
-3. Arranca la aplicación:
+1. Copy `.env.example` to `.env` in the project root.
+2. Add your TMDB read token to that file: `TMDB_API_TOKEN=your_token`. Without a token, manual entry still works.
+3. Start the app:
 
    ```sh
    docker compose up --build
    ```
 
-4. Abre `http://localhost:3000`.
+4. Open `http://localhost:3000`.
 
-La base SQLite se conserva en el volumen `tpmdb_data`, incluso si recreas el contenedor.
+The SQLite database lives in the `tpmdb_data` volume, so it survives recreating the container.
 
-La primera ejecución incluye una pequeña colección de demostración. Para empezar vacío, define `SEED_DEMO_DATA=false` antes de crear el volumen.
+The first run includes a small demo collection. To start empty, set `SEED_DEMO_DATA=false` before the volume is created.
 
-## Monitorización
+## Monitoring
 
-`docker compose up` también levanta Prometheus, Loki, Promtail y Grafana. Abre `http://localhost:3001` (usuario `admin`, contraseña `admin` o la que definas en `GRAFANA_ADMIN_PASSWORD`) y entra en el dashboard **TPMDB — Overview**: requests/seg, latencia p50/p95, tasa de errores 5xx, memoria del proceso y los logs en vivo del contenedor `tpmdb`.
+`docker compose up` also starts Prometheus, Loki, Promtail and Grafana. Open `http://localhost:3001` (user `admin`, password `admin` or whatever you set in `GRAFANA_ADMIN_PASSWORD`) and go to the **TPMDB — Overview** dashboard: requests/sec, p50/p95 latency, 5xx error rate, process memory and live logs from the `tpmdb` container.
 
-## Funciones del MVP
+## MVP features
 
-- Pestañas separadas para series y películas.
-- Watchlist visual, escenario de series en progreso y diario cronológico.
-- Búsqueda e importación desde TMDB con alternativa manual.
-- Progreso por temporada y episodio.
-- Puntuación de episodios y puntuación general con cinco estrellas.
-- Notas y fechas personales.
-- Arrastre en escritorio y selector de estado accesible en móvil.
+- Separate tabs for series and movies.
+- Visual watchlist, in-progress series stage and chronological diary.
+- Search and import from TMDB, with a manual fallback.
+- Progress by season and episode.
+- Per-episode ratings and an overall five-star rating.
+- Personal notes and dates.
+- Drag and drop on desktop and an accessible status picker on mobile.
 
-## Desarrollo
+## Development
 
 ```sh
 npm install
 npm run dev
 ```
 
-El frontend se abre en `http://localhost:5173` y redirige las peticiones de API al servidor en el puerto 3000.
+The frontend runs at `http://localhost:5173` and proxies API requests to the server on port 3000.
 
-Comprobaciones:
+Checks:
 
 ```sh
 npm run typecheck
 npm test
 npm run build
 ```
+
+## License
+
+[MIT](LICENSE)
